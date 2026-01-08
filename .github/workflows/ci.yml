@@ -5,25 +5,52 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch: {}
 
 jobs:
   build-and-migrate:
     runs-on: ubuntu-latest
 
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+
+    - name: Start RabbitMQ (docker-compose)
+      run: |
+        # try docker-compose then fallback to docker compose
+        docker-compose up -d rabbitmq || docker compose up -d rabbitmq
+        # wait for RabbitMQ management UI to be available
+        for i in {1..30}; do
+          if curl -sS http://localhost:15672 >/dev/null 2>&1; then
+            echo "RabbitMQ is available"
+            break
+          fi
+          echo "Waiting for RabbitMQ... ($i)"
+          sleep 2
+        done
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v3
       with:
         dotnet-version: '9.0.x'
 
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-$(date +'%Y-%m-%d')
+        restore-keys: |
+          nuget-${{ runner.os }}-
+
     - name: Restore
       run: dotnet restore
 
     - name: Build
       run: dotnet build --no-restore --configuration Release
+
+    - name: Run tests
+      run: dotnet test --no-build --verbosity normal --configuration Release
 
     - name: Install dotnet-ef tool
       run: dotnet tool install --global dotnet-ef --version 8.0.0
@@ -42,7 +69,100 @@ jobs:
         name: migration-sql
         path: Demo.Web/Data/Migrations/generated_migration.sql
 
+    - name: Generate CI report
+      run: |
+        mkdir -p .github/ci
+        cat > .github/ci/ci_report.md <<'EOF'
+# CI Rapport
+
+- Repository: ${{ github.repository }}
+- Workflow: ${{ github.workflow }}
+- Run ID: ${{ github.run_id }}
+- Commit: ${{ github.sha }}
+- Runner: ${{ runner.os }}
+
+## Wanneer wordt deze workflow gestart
+- Triggers:
+  - `push` naar `main` of `master`
+  - `pull_request` gericht op `main` of `master`
+  - handmatige trigger via `workflow_dispatch`
+
+## Uitgevoerde acties in deze run
+- `dotnet restore` (pakketherstel)
+- `dotnet build --configuration Release` (compile)
+- `dotnet test --configuration Release` (unit tests)
+- Installatie van `dotnet-ef` tool
+- Generatie van idempotent EF SQL migratiescript: `Demo.Web/Data/Migrations/generated_migration.sql`
+- Upload van artifacts: `migration-sql`, `ci-report`
+
+## Ondersteunde besturingssystemen in CI
+- Deze job draait op `ubuntu-latest` (Linux). Je kunt later matrix toevoegen voor Windows/macOS als gewenst.
+
+## Losse taken / takenlijst (kort)
+- Build & test (dotnet)
+- Genereer migratiescript (dotnet-ef)
+- Upload artifacts (migration sqlite + rapport)
+- (Optioneel) update test database met `dotnet ef database update`
+
+## Bestaande GitHub Actions die we gebruiken
+- `actions/checkout@v4` – checkout source
+- `actions/setup-dotnet@v3` – installeer .NET SDK
+- `actions/cache@v4` – cache NuGet packages
+- `actions/upload-artifact@v4` – upload build artifacts
+
+## Belangrijke shell-commando's (lokaal reproduceerbaar)
+- Restore: `dotnet restore`
+- Build: `dotnet build --configuration Release`
+- Test: `dotnet test --configuration Release`
+- Genereer migratie script (lokale machine):
+  `dotnet ef migrations script --project Demo.Web --startup-project Demo.Web --idempotent -o Demo.Web/Data/Migrations/generated_migration.sql`
+- Reset lokale DB (scripts):
+  PowerShell: `.\iles\scripts\reset-db.ps1` of Bash: `./scripts/reset-db.sh`
+
+## Wat is al gedaan in deze workspace
+- Backend (`Demo.Web`) met EF Core en seed via migratie.
+- MAUI client (`Demo.Maui`) met orders/klanten schermen.
+- ApiService in MAUI roept backend endpoints aan.
+- RabbitMQ-producer + encrypted fallback en SAP-simulator aanwezig.
+- Eenvoudige unit tests en dev-scripts toegevoegd.
+
+## Wat moet nog gebeuren (aanbeveling)
+- Consumer-service (Salesforce consumer) implementeren en opnemen in CI.
+- Docker-compose voor lokale integratie (RabbitMQ + backend).
+- RabbitMQ: consumer, monitoring (management UI/metrics), DLQ replay tooling en consumer idempotentie.
+- Beveiliging: vervang demo API-key door OAuth/JWT; gebruik KeyVault/Secrets.
+- Integratie- en end-to-end tests toevoegen.
+- Optioneel: CI matrix uitbreiden naar Windows/macOS en publicatie-stappen toevoegen.
+
+## Specifieke RabbitMQ-taken
+- Voeg `docker-compose.yml` toe met RabbitMQ (management), backend en optioneel consumer image.
+- Implementeer een consumer die `salesforce_orders` verwerkt en rapporteer success/failure.
+- Voeg healthchecks en metrics (Prometheus) voor RabbitMQ en consumer in monitoring.
+- Documenteer hoe je DLQ/fallback verwerkt en replayt (admin endpoints).
+
+## Acties die de ontwikkelaar lokaal kan uitvoeren
+- Reset DB en start backend (PowerShell):
+  1. `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
+  2. `.\scripts\reset-db.ps1`
+- Of (Linux/macOS): `chmod +x ./scripts/reset-db.sh && ./scripts/reset-db.sh`
+ 
+## Repository
+- Broncode: https://github.com/kiranchaudry97/Demo
+
+EOF
+
+    - name: Upload CI report artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ci-report
+        path: .github/ci/ci_report.md
+
     - name: Run optional EF database update (SQLite)
       if: ${{ matrix.run_db_update || false }}
       run: |
         dotnet ef database update --project Demo.Web --startup-project Demo.Web
+
+    - name: Stop Docker Compose services
+      if: always()
+      run: |
+        docker-compose down || docker compose down
