@@ -5,6 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Web.Controllers;
 
+// BooksController biedt basis CRUD voor boeken.
+// Korte uitleg (NL):
+// - Levert endpoints om boeken te bevragen en bij te werken.
+// - In productie: bescherm create/update/delete met autorisatie (admin).
 [ApiController]
 [Route("api/boeken")]
 public class BooksController : ControllerBase

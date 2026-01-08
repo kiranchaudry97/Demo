@@ -6,9 +6,9 @@ using System.Text;
 
 namespace Demo.Web.Controllers;
 
-// AuthController (demo): uitgegeven JWT-tokens voor test/admin doeleinden.
+// AuthController (demo): uitgeeft JWT-tokens voor test/admin-doeleinden.
 // Korte uitleg (NL):
-// - Deze controller is uitsluitend bedoeld voor development/testing. Gebruik een echte IdP in productie.
+// - Alleen bedoeld voor development/testing. Gebruik in productie een echte Identity Provider.
 [ApiController]
 [Route("api/auth")]
 public class AuthController : ControllerBase

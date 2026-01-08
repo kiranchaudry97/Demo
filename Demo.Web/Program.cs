@@ -4,6 +4,7 @@
 // - Configureert authenticatie/autoristie (JWT)
 // - Voert migraties uit bij startup
 using Demo.Web.Services;
+using Demo.Web.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -56,6 +57,7 @@ builder.Services.AddSingleton<SapIdocService>();
 builder.Services.AddSingleton<ApiKeyService>();
 builder.Services.AddSingleton<ValidationService>();
 builder.Services.AddSingleton<SqliteFallbackQueueService>();
+builder.Services.AddSingleton<MessagingTopology>();
 
 // EF Core DbContext - domain database for books/customers/orders
 var conn = builder.Configuration.GetConnectionString("Default") ?? $"Data Source={System.IO.Path.Combine(System.IO.Path.GetTempPath(), "appdomain.db")}";
@@ -68,6 +70,10 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<Demo.Web.Data.AppDbContext>();
     db.Database.Migrate();
+
+    // Initialize RabbitMQ topology
+    var topology = scope.ServiceProvider.GetRequiredService<MessagingTopology>();
+    topology.Initialize();
 }
 
 app.MapControllers();

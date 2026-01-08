@@ -6,9 +6,10 @@ namespace Demo.Web.Controllers;
 
 using Microsoft.AspNetCore.Authorization;
 
-// Beheer endpoints voor fallback opslag (alleen admin).
+// FallbackController beheert endpoints voor de fallback opslag (admin-only).
 // Korte uitleg (NL):
-// - Laat admin toe om opgeslagen fallback orders, idocs en SAP-statussen te inspecteren.
+// - Biedt inspectie van opgeslagen fallback orders, iDocs en SAP-statussen.
+// - Handig voor debugging en recovery van mislukte berichten.
 [ApiController]
 [Route("api/fallback")]
 [Authorize(Policy = "AdminPolicy")]

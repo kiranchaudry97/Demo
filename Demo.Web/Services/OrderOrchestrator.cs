@@ -1,4 +1,9 @@
-﻿using System.Threading.Tasks;
+﻿// OrderOrchestrator coördineert de verwerking van orders.
+// Korte uitleg (NL):
+// - Verwerkt een order door deze te publiceren naar RabbitMQ en tegelijk een iDoc naar SAP te sturen.
+// - Voert beide acties parallel uit en verzamelt resultaten in een `OrderResponse`.
+// - Gebruik deze service om hogere-level orkestratie logica te scheiden van controllers.
+using System.Threading.Tasks;
 using Demo.Models;
 
 namespace Demo.Web.Services;

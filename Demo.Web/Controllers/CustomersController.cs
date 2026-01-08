@@ -5,6 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Web.Controllers;
 
+// CustomersController biedt basis CRUD voor klanten.
+// Korte uitleg (NL):
+// - Endpoints voor het ophalen, aanmaken, bijwerken en verwijderen van klanten.
+// - In productie: beperk toegang en valideer velden (bijv. unieke e-mail).
 [ApiController]
 [Route("api/klanten")]
 public class CustomersController : ControllerBase

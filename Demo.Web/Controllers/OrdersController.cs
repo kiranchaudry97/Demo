@@ -7,11 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Demo.Web.Controllers;
 
-// OrdersController behandelt het plaatsen van orders door de verkoper (admin).
+// OrdersController behandelt het plaatsen van orders via de API.
 // Korte uitleg (NL):
-// - Valideert de inkomende OrderCreateDto
-// - Laadt bestaande Klant en Boek uit de database (geen aanmaak/aanpassing van klant/boek door deze flow)
-// - Slaat de order op en start de verwerking (RabbitMQ + SAP)
+// - Valideert en verwerkt een `OrderCreateDto` van de client (MAUI of andere client).
+// - Laadt bestaande `Klant` en `Boek` uit de database, slaat een `Order` op en start verwerking via `OrderOrchestrator`.
 [ApiController]
 [Route("api/orders")]
 public class OrdersController : ControllerBase
