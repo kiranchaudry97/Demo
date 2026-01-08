@@ -1,0 +1,48 @@
+name: CI - Build & Migrations
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-migrate:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '9.0.x'
+
+    - name: Restore
+      run: dotnet restore
+
+    - name: Build
+      run: dotnet build --no-restore --configuration Release
+
+    - name: Install dotnet-ef tool
+      run: dotnet tool install --global dotnet-ef --version 8.0.0
+
+    - name: Add dotnet tools to PATH
+      run: echo "${{ runner.tool_cache }}/dotnet/tools" >> $GITHUB_PATH || true
+
+    - name: Generate SQL migration script
+      run: |
+        mkdir -p Demo.Web/Data/Migrations
+        dotnet ef migrations script --project Demo.Web --startup-project Demo.Web --idempotent -o Demo.Web/Data/Migrations/generated_migration.sql
+
+    - name: Upload migration SQL artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: migration-sql
+        path: Demo.Web/Data/Migrations/generated_migration.sql
+
+    - name: Run optional EF database update (SQLite)
+      if: ${{ matrix.run_db_update || false }}
+      run: |
+        dotnet ef database update --project Demo.Web --startup-project Demo.Web

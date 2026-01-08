@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Demo.Maui/Demo.Maui.csproj" />
+  <Project Path="Demo.Models/Demo.Models.csproj" />
+  <Project Path="Demo.Web/Demo.Web.csproj" />
+  <Project Path="Demo/Demo.csproj" />
+</Solution>

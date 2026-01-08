@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:conv="clr-namespace:Demo.Maui.Converters"
+             x:Class="Demo.Maui.Views.OrderPage">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <VerticalStackLayout Padding="20" Spacing="10">
+        <Picker Title="Selecteer Klant" ItemsSource="{Binding Klanten}" ItemDisplayBinding="{Binding Naam}" SelectedItem="{Binding SelectedKlant}" />
+        <Picker Title="Selecteer Boek" ItemsSource="{Binding Boeken}" ItemDisplayBinding="{Binding Titel}" SelectedItem="{Binding SelectedBoek}" />
+
+        <!-- Prijsweergave en klantgegevens (NL) -->
+        <Label Text="Prijs (EUR):" />
+        <Label Text="{Binding SelectedBoekPrijsFormatted}" />
+
+        <Label Text="Gekozen klant:" FontAttributes="Bold" />
+        <Label Text="{Binding SelectedKlantNaam}" />
+        <Label Text="{Binding SelectedKlantEmail}" />
+        <Label Text="{Binding SelectedKlantAdres}" />
+
+        <Entry Placeholder="Aantal" Keyboard="Numeric" Text="{Binding Aantal}" />
+        <Label Text="{Binding AantalError}" TextColor="Red" IsVisible="{Binding HasAantalError, Converter={StaticResource BoolToVisibility}}" />
+
+        <Button Text="Order plaatsen" Command="{Binding PlaatsOrderCommand}" IsEnabled="{Binding CanSubmit}" />
+
+        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        <Label Text="Salesforce Order ID:" FontAttributes="Bold" />
+        <Label Text="{Binding SalesforceId}" />
+
+        <Label Text="SAP Status:" FontAttributes="Bold" />
+        <Label Text="{Binding SapStatus}" />
+
+        <Label Text="Bericht / Fout:" FontAttributes="Bold" />
+        <Label Text="{Binding ErrorMessage}" TextColor="Red" />
+    </VerticalStackLayout>
+
+</ContentPage>
